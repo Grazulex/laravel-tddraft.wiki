@@ -439,6 +439,32 @@ grep -r "tdd-20250718142530-Abc123" tests/Feature tests/Unit
 echo "tdd-20250718142530-Abc123" | grep -E "tdd-[0-9]{14}-[A-Za-z0-9]{6}"
 ```
 
+### Promotion Refused
+
+#### Issue: Last Status Is Not Passed
+```
+❌ Cannot promote tdd-20250718142530-Abc123: last status is 'never run', expected 'passed'
+```
+
+**🔧 Solution:**
+```bash
+# Run the draft test so its status is recorded
+php artisan tdd:test --filter=tdd-20250718142530-Abc123
+
+# Check the recorded status
+php artisan tdd:list --details
+
+# Promote anyway (not recommended)
+php artisan tdd:promote tdd-20250718142530-Abc123 --force
+```
+
+#### Issue: Promoted Test Fails With `--run`
+```
+❌ The promoted test failed in its target suite
+```
+
+The test was promoted but fails in `tests/Feature` or `tests/Unit`, often because it relied on setup that only exists for the TDDraft suite. Fix the promoted test, or check that Pest is installed (`vendor/bin/pest`).
+
 ### File Operation Problems
 
 #### Issue: Permission Denied During Promotion

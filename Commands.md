@@ -1,6 +1,6 @@
 # 🔧 Commands Reference
 
-Laravel TDDraft provides **five powerful commands** that work together to create a complete Test-Driven Development workflow. Each command serves a specific purpose in the TDD cycle.
+Laravel TDDraft provides **seven commands** that work together to create a complete Test-Driven Development workflow. Each command serves a specific purpose in the TDD cycle.
 
 ## 🚀 Command Overview
 
@@ -10,6 +10,8 @@ Laravel TDDraft provides **five powerful commands** that work together to create
 | **`tdd:make`** | Create new draft tests with tracking | Development |
 | **`tdd:test`** | Run draft tests separately | Development |
 | **`tdd:list`** | List and manage draft tests | Management |
+| **`tdd:history`** | Show the status history of a draft test | Management |
+| **`tdd:stats`** | Show status counts and red to green timings | Management |
 | **`tdd:promote`** | Graduate tests to CI suite | Promotion |
 
 ---
@@ -109,11 +111,19 @@ declare(strict_types=1);
 
 it('user can register', function (): void {
     // TODO: Implement your test scenario here
-    expect(true)->toBeTrue('Replace this with your actual test implementation');
+    $this->fail('Not implemented yet: user can register');
 })
-->group('tddraft', 'feature', 'tdd-20250718142530-Abc123')
-->todo('Implement the test scenario for: user can register');
+->group('tddraft', 'feature', 'tdd-20250718142530-Abc123');
 ```
+
+### Red by Default
+
+A freshly generated test starts in the TDD **red** phase:
+
+- The placeholder `$this->fail('Not implemented yet: ...')` makes the test fail until you replace it with your real scenario.
+- The `red` status is recorded for the new reference in `tests/TDDraft/.status.json` (unless status tracking is disabled), so `tdd:list` shows it as `🔴 Red` before it has ever been run.
+- The next `tdd:test` run replaces it with the actual result (`failed`, `passed`, ...), and `red` is kept in the history.
+- `tdd:promote` removes the placeholder line if it is still present.
 
 ### Reference System
 
@@ -216,6 +226,19 @@ php artisan tdd:list --path=Auth
 - `--path=`: Filter by directory path
 - `--details`: Show detailed view
 
+### Status Values
+
+| Status | Display | Meaning |
+|--------|---------|---------|
+| `red` | 🔴 Red | Created by `tdd:make`, not run yet |
+| `passed` | ✅ Passed | Last run passed |
+| `failed` | ❌ Failed | Last run failed |
+| `error` | 💥 Error | Last run raised an error |
+| `skipped` | ⏭️ Skipped | Last run was skipped |
+| `incomplete` | ⏸️ Incomplete | Last run was incomplete |
+| `promoted` | 🎯 Promoted | Promoted to the CI suite |
+| `unknown` | ❓ Unknown | No status recorded |
+
 ### Compact Output
 
 ```
@@ -237,7 +260,84 @@ php artisan tdd:list --path=Auth
 
 ---
 
-## 5. `tdd:promote` - Graduate to CI Suite
+## 5. `tdd:history` - Status History
+
+Show every status a draft test went through, as recorded in `tests/TDDraft/.status.json`.
+
+### Usage
+
+```bash
+php artisan tdd:history tdd-20250718142530-Abc123
+```
+
+### Arguments
+
+- `reference` (required): Unique reference ID
+
+### Example Output
+
+```
+📜 Status history for tdd-20250718142530-Abc123
++---+-----------+---------------------------+----------------+
+| # | Status    | Changed at                | Time in status |
++---+-----------+---------------------------+----------------+
+| 1 | 🔴 Red    | 2025-07-18T14:25:30+00:00 | 2m 10s         |
+| 2 | ❌ Failed | 2025-07-18T14:27:40+00:00 | 12m 5s         |
+| 3 | ✅ Passed | 2025-07-18T14:39:45+00:00 | current        |
++---+-----------+---------------------------+----------------+
+⏱️  Red to green: 1 cycle(s), average 14m 15s
+```
+
+- Entries are listed oldest first; the last row is the current status.
+- **Time in status** is the time until the next status change.
+- The **red to green** line is shown once the test went from a red status to `passed` at least once (see [`tdd:stats`](#6-tddstats---statistics) for how cycles are counted).
+- The command fails when no status is recorded for the reference.
+
+Only status *changes* are recorded, and the history is limited by `max_history_entries` (default 50). With `track_history` disabled, only the current status is shown. See [Configuration](Configuration).
+
+---
+
+## 6. `tdd:stats` - Statistics
+
+Show an overview of all tracked draft tests and how long they take to go from red to green.
+
+### Usage
+
+```bash
+php artisan tdd:stats
+```
+
+### Example Output
+
+```
+📈 TDDraft Statistics
+📊 Tracked tests: 3
++-------------+-------+
+| Status      | Tests |
++-------------+-------+
+| ✅ Passed   | 2     |
+| ❌ Failed   | 1     |
++-------------+-------+
++--------------+---------+
+| Red to green | Value   |
++--------------+---------+
+| Cycles       | 2       |
+| Average      | 20m     |
+| Fastest      | 10m     |
+| Slowest      | 30m     |
++--------------+---------+
+```
+
+### How Red to Green Cycles Are Counted
+
+- A cycle starts at the first red status (`red`, `failed` or `error`) and ends at the next `passed` status.
+- Other statuses (`skipped`, `incomplete`, `promoted`, ...) neither start nor end a cycle.
+- A test can contribute several cycles (for example if it fails again after passing).
+- Cycles that fall outside the kept history (`max_history_entries`) are not counted.
+
+---
+
+## 7. `tdd:promote` - Graduate to CI Suite
 
 Promote TDDraft tests to the main CI test suite with automated file management.
 
@@ -259,6 +359,12 @@ php artisan tdd:promote tdd-20250718142530-Abc123 --file=ExistingTest.php
 
 # Keep original draft
 php artisan tdd:promote tdd-20250718142530-Abc123 --keep-draft
+
+# Run the promoted test in its target suite right after promotion
+php artisan tdd:promote tdd-20250718142530-Abc123 --run
+
+# Promote even if the last recorded status is not "passed"
+php artisan tdd:promote tdd-20250718142530-Abc123 --force
 ```
 
 ### Options
@@ -268,8 +374,23 @@ php artisan tdd:promote tdd-20250718142530-Abc123 --keep-draft
 - `--file=`: Existing file to append to
 - `--new-file=`: New file name to create
 - `--class=`: Custom test class name
-- `--force`: Overwrite without confirmation
+- `--force`: Overwrite without confirmation, and promote even if the last status is not `passed`
 - `--keep-draft`: Keep original draft file
+- `--run`: Run the promoted test file with Pest after promotion; the command fails if it does not pass
+
+### Promotion Guard
+
+`tdd:promote` reads the status recorded by `tdd:test` and refuses to promote a test whose last status is not `passed` (for example `red`, `failed`, `error`, `skipped`, or a test that was never run):
+
+```
+❌ Cannot promote tdd-20250718142530-Abc123: last status is 'failed', expected 'passed'
+  • Run the test first: php artisan tdd:test --filter=tdd-20250718142530-Abc123
+  • Or use --force to promote anyway
+```
+
+Nothing is written or deleted when the promotion is refused. Use `--force` to override the guard. When status tracking is disabled (`tddraft.status_tracking.enabled = false`) no status is available, so the guard is skipped.
+
+With `--run`, the promoted file is run with `./vendor/bin/pest <file>` from the project root. When appending with `--file`, the whole target file is run. If the run fails, or Pest is not installed, the command exits with a failure code; the promotion itself is kept.
 
 ### Promotion Process
 
@@ -301,7 +422,7 @@ it('user can register', function (): void {
 
 ## 🔄 Complete TDD Workflow
 
-The five commands work together for a complete TDD experience:
+The commands work together for a complete TDD experience:
 
 ### 1. Setup Phase
 ```bash
@@ -333,6 +454,12 @@ php artisan tdd:list
 
 # Check detailed status
 php artisan tdd:list --details
+
+# Review how a test evolved
+php artisan tdd:history tdd-20250718142530-Abc123
+
+# Check overall progress and red to green timings
+php artisan tdd:stats
 ```
 
 ### 4. Promotion Phase
@@ -365,7 +492,7 @@ php artisan tdd:promote tdd-20250718142530-Abc123
 
 ---
 
-**🎉 Master these five commands to unlock the full power of Test-Driven Development with Laravel TDDraft!**
+**🎉 Master these commands to unlock the full power of Test-Driven Development with Laravel TDDraft!**
 
 ---
 

@@ -182,6 +182,8 @@ When status tracking is enabled, Laravel TDDraft creates a `.status.json` file w
 ],
 ```
 
+The recorded history is displayed by `php artisan tdd:history <reference>`, and `php artisan tdd:stats` uses it to compute the average time from red to green. With `track_history` disabled, both commands only see the current status of each test; with a low `max_history_entries`, older red to green cycles are no longer counted. See [Commands](Commands).
+
 ### Performance Configuration
 
 ```php

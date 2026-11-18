@@ -92,6 +92,12 @@ Leverage automatic status tracking for intelligent test management:
 
 #### Monitor Test Evolution
 ```bash
+# Show how a single test evolved over time
+php artisan tdd:history tdd-20250718142530-Abc123
+
+# Overall progress and average time from red to green
+php artisan tdd:stats
+
 # Check status file for test stability patterns
 jq '.[] | select(.history | length > 3)' tests/TDDraft/.status.json
 

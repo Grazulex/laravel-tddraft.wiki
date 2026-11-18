@@ -94,6 +94,15 @@ declare(strict_types=1);
 
 it('user can register', function (): void {
     // TODO: Implement your test scenario here
+    $this->fail('Not implemented yet: user can register');
+})
+->group('tddraft', 'feature', 'tdd-20250718142530-Abc123');
+```
+
+The generated test is **red by default**: it fails until you replace the `$this->fail(...)` placeholder with your scenario, for example:
+
+```php
+it('user can register', function (): void {
     $response = $this->post('/register', [
         'name' => 'John Doe',
         'email' => 'john@example.com',
@@ -106,12 +115,12 @@ it('user can register', function (): void {
         'email' => 'john@example.com',
     ]);
 })
-->group('tddraft', 'feature', 'tdd-20250718142530-Abc123')
-->todo('Implement the test scenario for: user can register');
+->group('tddraft', 'feature', 'tdd-20250718142530-Abc123');
 ```
 
 ### Key Features
 
+- **🔴 Red by Default**: The placeholder fails and the `red` status is recorded on creation
 - **🔖 Unique Reference**: Each test gets a unique tracking ID
 - **🏷️ Type Tags**: Automatic grouping by feature/unit type
 - **📅 Timestamps**: Creation date for audit trails
@@ -170,8 +179,12 @@ Time:   0.15s
     "updated_at": "2025-07-18T14:30:45+00:00",
     "history": [
       {
-        "status": "failed",
+        "status": "red",
         "timestamp": "2025-07-18T14:25:30+00:00"
+      },
+      {
+        "status": "failed",
+        "timestamp": "2025-07-18T14:27:10+00:00"
       }
     ]
   }
@@ -231,7 +244,12 @@ php artisan tdd:promote tdd-20250718142530-Abc123 --target=Feature
 
 # Create with custom filename
 php artisan tdd:promote tdd-20250718142530-Abc123 --new-file=UserRegistrationFlow
+
+# Run the promoted test in its target suite after promotion
+php artisan tdd:promote tdd-20250718142530-Abc123 --run
 ```
+
+> **Promotion guard:** only tests whose last status recorded by `tdd:test` is `passed` can be promoted. Run `php artisan tdd:test --filter=<reference>` first, or pass `--force` to promote anyway.
 
 ### Promotion Process
 

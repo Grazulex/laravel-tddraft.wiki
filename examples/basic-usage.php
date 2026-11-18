@@ -81,8 +81,7 @@ it('user can register', function (): void {
         'email' => 'john@example.com',
     ]);
 })
-->group('tddraft', 'feature', 'tdd-20250718142530-Abc123')
-->todo('Implement the test scenario for: user can register');
+->group('tddraft', 'feature', 'tdd-20250718142530-Abc123');
 PHP;
 
 echo $exampleTest . "\n\n";
