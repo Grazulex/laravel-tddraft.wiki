@@ -225,7 +225,7 @@ for test in cart checkout payment confirmation; do
 done
 
 # 3. Integration testing
-php artisan tdd:test --path=Ecommerce
+./vendor/bin/pest tests/TDDraft/Ecommerce  # tdd:test has no --path option; status is not recorded
 
 # 4. Promote completed features
 php artisan tdd:list --path=Ecommerce --details
@@ -241,7 +241,7 @@ php artisan tdd:make "API validates authentication token" --type=unit --path=Api
 php artisan tdd:make "API handles rate limiting correctly" --path=Api/Middleware
 
 # 2. Test-driven API development
-php artisan tdd:test --path=Api
+./vendor/bin/pest tests/TDDraft/Api  # tdd:test has no --path option; status is not recorded
 # Implement endpoints based on failing tests
 
 # 3. Performance and security testing

@@ -388,7 +388,7 @@ php artisan tdd:make "Published posts appear on homepage" --path=Blog
 php artisan tdd:make "User can edit their own posts" --path=Blog
 
 # 2. Develop using TDD cycle
-php artisan tdd:test --path=Blog
+./vendor/bin/pest tests/TDDraft/Blog  # tdd:test has no --path option; status is not recorded
 # Implement each feature incrementally
 
 # 3. Review and organize
@@ -416,7 +416,7 @@ for feature in "add items" "calculate total" "persist sessions"; do
 done
 
 # 3. Integration testing
-php artisan tdd:test --path=Ecommerce
+./vendor/bin/pest tests/TDDraft/Ecommerce  # tdd:test has no --path option; status is not recorded
 
 # 4. Graduate stable features
 php artisan tdd:list --path=Ecommerce --status=passed

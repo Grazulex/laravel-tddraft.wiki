@@ -448,7 +448,7 @@ php artisan tdd:make "User can invite team members" --path=ProjectManagement
 php artisan tdd:make "User can assign tasks" --path=ProjectManagement
 
 # Week 2: Implement features using TDD cycle
-php artisan tdd:test --path=ProjectManagement
+./vendor/bin/pest tests/TDDraft/ProjectManagement  # tdd:test has no --path option; status is not recorded
 # Repeat RED-GREEN-REFACTOR for each feature
 
 # Week 3: Review and promote completed features
@@ -464,7 +464,7 @@ php artisan tdd:make "User receives email notifications" --path=Notifications
 php artisan tdd:make "User can configure notification preferences" --path=Notifications
 
 # Develop using TDD
-php artisan tdd:test --path=Notifications
+./vendor/bin/pest tests/TDDraft/Notifications  # tdd:test has no --path option; status is not recorded
 
 # Before merging: promote stable tests
 php artisan tdd:list --path=Notifications --status=passed
