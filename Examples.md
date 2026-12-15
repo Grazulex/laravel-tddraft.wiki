@@ -204,7 +204,7 @@ php artisan tdd:test --filter="registration"
 # BLUE: Tests still pass after refactoring
 
 # 3. Review and promote ready tests
-php artisan tdd:list --path=Auth | grep "Passed"
+php artisan tdd:list --path=Auth --status=passed
 php artisan tdd:promote tdd-20250718142530-Abc123 --target=Feature --new-file=UserRegistrationFlow
 ```
 
@@ -249,7 +249,7 @@ php artisan tdd:make "API responds within 200ms" --path=Api/Performance
 php artisan tdd:make "API prevents SQL injection" --path=Api/Security
 
 # 4. Graduate stable API tests
-php artisan tdd:list --path=Api | grep "Passed"
+php artisan tdd:list --path=Api --status=passed
 # Promote individual endpoints or batch promote
 ```
 
@@ -266,11 +266,14 @@ php artisan tdd:list --details
 # Find tests with status history (evolving tests)
 jq '.[] | select(.history | length > 0)' tests/TDDraft/.status.json
 
-# Identify stable tests ready for promotion
-php artisan tdd:list | grep "Passed" | grep "0 changes"
+# Identify tests ready for promotion
+php artisan tdd:list --status=passed
 
 # Find problematic tests requiring attention
-php artisan tdd:list | grep "Failed" | head -5
+php artisan tdd:list --status=failed,error
+
+# Find drafts that were never run
+php artisan tdd:list --status=unknown
 ```
 
 ### 🔍 Analytics and Reporting
@@ -281,7 +284,7 @@ echo "TDD Status Report - $(date)" > tdd-report.md
 echo "=====================" >> tdd-report.md
 echo "Total draft tests: $(find tests/TDDraft -name "*.php" | wc -l)" >> tdd-report.md
 echo "Tests by status:" >> tdd-report.md
-php artisan tdd:list | grep -E "(Passed|Failed|Unknown)" | sort | uniq -c >> tdd-report.md
+php artisan tdd:list --json | jq -r '.tests | group_by(.status)[] | "  \(.[0].status): \(length)"' >> tdd-report.md
 
 # Track test promotion rate
 git log --grep="Promoted from TDDraft" --oneline --since="1 week ago" | wc -l
@@ -299,11 +302,11 @@ php artisan tdd:make "User can create project" --path=ProjectManagement
 php artisan tdd:make "User can invite team members" --path=ProjectManagement
 php artisan tdd:make "User can assign tasks" --path=ProjectManagement
 
-# Daily standups: Check TDD progress
-php artisan tdd:list --details | grep "$(date +%Y-%m-%d)"
+# Daily standups: Check the drafts created today
+php artisan tdd:list --reference="tdd-$(date +%Y%m%d)" --details
 
 # Sprint review: Promote completed features
-php artisan tdd:list | grep "Passed" | while read ref; do
+php artisan tdd:list --path=ProjectManagement --status=passed --json | jq -r '.tests[].reference' | while read -r ref; do
     php artisan tdd:promote "$ref"
 done
 ```

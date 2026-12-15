@@ -6,6 +6,42 @@ This guide focuses on specialized patterns for managing draft tests at scale, in
 
 Laravel TDDraft's automatic status tracking provides rich data for test management and quality insights.
 
+### 🔎 Filtering by Status and Reference
+
+`tdd:list` filters the drafts directly, no `grep` on the table needed:
+
+```bash
+# One or several statuses, comma separated, case-insensitive
+php artisan tdd:list --status=passed
+php artisan tdd:list --status=failed,error
+php artisan tdd:list --status=unknown   # drafts without recorded status (never run)
+
+# Case-insensitive partial match on the reference
+php artisan tdd:list --reference=tdd-20250727   # drafts created on 2025-07-27
+
+# Combine with --type, --path and --details (all filters must match)
+php artisan tdd:list --type=feature --path=Auth --status=passed --details
+```
+
+Valid statuses: `red`, `passed`, `failed`, `error`, `skipped`, `incomplete`, `promoted`, `unknown`. Any other value is refused with the list of valid values and exit code 1.
+
+### 📤 JSON Output for Scripts
+
+For scripts, dashboards and CI, `tdd:list --json` and `tdd:test --json` print a single JSON document with stable keys instead of the human-readable output:
+
+```bash
+# Counts
+php artisan tdd:list --status=failed,error --json | jq '.total'
+
+# References only
+php artisan tdd:list --status=passed --json | jq -r '.tests[].reference'
+
+# Results of a run (exit code is the one of Pest)
+php artisan tdd:test --json | jq '.summary'
+```
+
+Each `tdd:list` entry has `reference`, `name`, `type`, `status`, `status_updated_at`, `file`, `path` and `created`. On error the output is `{"error": "<message>"}` with exit code 1. See [Commands › JSON Output](Commands#-json-output) for the full format.
+
 ### 📈 Test Health Monitoring
 
 ```bash
@@ -16,22 +52,22 @@ echo "🏥 TDD Test Health Monitor"
 echo "========================="
 
 # Overall health metrics
-total_tests=$(find tests/TDDraft -name "*.php" | wc -l)
-status_file="tests/TDDraft/.status.json"
-
-if [[ -f "$status_file" ]]; then
-    passed=$(jq '[.[] | select(.status == "passed")] | length' "$status_file")
-    failed=$(jq '[.[] | select(.status == "failed")] | length' "$status_file")
-    unknown=$(jq '[.[] | select(.status == "unknown")] | length' "$status_file")
+if list=$(php artisan tdd:list --json); then
+    total_tests=$(echo "$list" | jq '.total')
+    passed=$(echo "$list" | jq '[.tests[] | select(.status == "passed")] | length')
+    failed=$(echo "$list" | jq '[.tests[] | select(.status == "failed" or .status == "error")] | length')
+    unknown=$(echo "$list" | jq '[.tests[] | select(.status == "unknown")] | length')
     
     echo "📊 Health Overview:"
     echo "  Total tests: $total_tests"
     echo "  ✅ Passing: $passed"
     echo "  ❌ Failed: $failed"
     echo "  ❓ Unknown: $unknown"
-    echo "  🎯 Success rate: $(( passed * 100 / (passed + failed + unknown) ))%"
+    if [[ $total_tests -gt 0 ]]; then
+        echo "  🎯 Success rate: $(( passed * 100 / total_tests ))%"
+    fi
 else
-    echo "⚠️  No status file found. Run 'php artisan tdd:test' first."
+    echo "⚠️  $(echo "$list" | jq -r '.error')"
 fi
 ```
 
@@ -156,13 +192,13 @@ for domain in "${!domains[@]}"; do
     echo "🏗️  Processing domain: $domain (${domains[$domain]})"
     
     # Count tests in domain
-    test_count=$(php artisan tdd:list --path="$domain" 2>/dev/null | wc -l)
+    test_count=$(php artisan tdd:list --path="$domain" --json | jq '.total')
     
     if [[ $test_count -gt 0 ]]; then
         echo "  📊 Found $test_count tests"
         
         # Get passing tests for promotion
-        passing_tests=$(php artisan tdd:list --path="$domain" | grep "Passed" | awk '{print $1}')
+        passing_tests=$(php artisan tdd:list --path="$domain" --status=passed --json | jq -r '.tests[].reference')
         
         if [[ -n "$passing_tests" ]]; then
             echo "  ✅ Passing tests ready for review:"
@@ -290,7 +326,7 @@ $(php artisan tdd:list)
 
 ## Promotion Targets
 Tests ready for promotion to CI:
-$(php artisan tdd:list | grep "Passed" | head -5)
+$(php artisan tdd:list --status=passed --json | jq -r '.tests[:5][] | "- \(.reference): \(.name)"')
 
 ## Team Assignment
 - **Frontend Team**: Focus on UI/UX tests in \`tests/TDDraft/Frontend/\`
@@ -428,8 +464,8 @@ echo "  🚀 Test promotion commits: $promotion_commits"
 echo ""
 echo "🎯 Current TDD Status:"
 total_drafts=$(find tests/TDDraft -name "*.php" | wc -l)
-passing_drafts=$(php artisan tdd:list | grep "Passed" | wc -l)
-failing_drafts=$(php artisan tdd:list | grep "Failed" | wc -l)
+passing_drafts=$(php artisan tdd:list --status=passed --json | jq '.total')
+failing_drafts=$(php artisan tdd:list --status=failed,error --json | jq '.total')
 
 echo "  📝 Total draft tests: $total_drafts"
 echo "  ✅ Passing: $passing_drafts"
@@ -444,7 +480,7 @@ fi
 echo ""
 echo "🏗️  Domain Distribution:"
 for domain in Auth Ecommerce Admin API Core E2E; do
-    count=$(php artisan tdd:list --path="$domain" 2>/dev/null | wc -l)
+    count=$(php artisan tdd:list --path="$domain" --json | jq '.total')
     if [[ $count -gt 0 ]]; then
         echo "  $domain: $count tests"
     fi

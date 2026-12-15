@@ -363,8 +363,8 @@ php artisan tdd:test --filter="order"
 php artisan tdd:list --details
 
 # Promote all ready tests
-php artisan tdd:list --type=feature | grep "Passed" | # Find ready tests
-while read ref; do php artisan tdd:promote $ref; done
+php artisan tdd:list --type=feature --status=passed --json | jq -r '.tests[].reference' | # Find ready tests
+while read -r ref; do php artisan tdd:promote "$ref"; done
 ```
 
 ---
@@ -404,7 +404,7 @@ Don't let draft tests accumulate - promote regularly:
 
 ```bash
 # Weekly promotion check
-php artisan tdd:list | grep "Passed"
+php artisan tdd:list --status=passed
 # Promote ready tests to keep draft suite clean
 ```
 

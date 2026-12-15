@@ -101,11 +101,11 @@ php artisan tdd:stats
 # Check status file for test stability patterns
 jq '.[] | select(.history | length > 3)' tests/TDDraft/.status.json
 
-# Review consistently failing tests
-php artisan tdd:list --details | grep "Failed"
+# Review failing tests
+php artisan tdd:list --status=failed,error --details
 
-# Find tests ready for promotion (stable passing)
-php artisan tdd:list | grep "Passed" | head -5
+# Find tests ready for promotion (passing)
+php artisan tdd:list --status=passed
 ```
 
 #### Environment-Specific Tracking
@@ -145,8 +145,9 @@ php artisan tdd:list --path=Ecommerce --type=feature
 php artisan tdd:list --path=Services --type=unit
 
 # Status-based filtering
-php artisan tdd:list | grep "Passed"   # Ready for promotion
-php artisan tdd:list | grep "Failed"   # Needs attention
+php artisan tdd:list --status=passed         # Ready for promotion
+php artisan tdd:list --status=failed,error   # Needs attention
+php artisan tdd:list --status=unknown        # Never run
 ```
 
 #### Sprint Planning Integration
@@ -466,7 +467,7 @@ php artisan tdd:make "User can configure notification preferences" --path=Notifi
 php artisan tdd:test --path=Notifications
 
 # Before merging: promote stable tests
-php artisan tdd:list --path=Notifications | grep "Passed"
+php artisan tdd:list --path=Notifications --status=passed
 php artisan tdd:promote tdd-20250718142538-Yza567 --target=Feature
 
 # Merge with promoted tests in main test suite
@@ -562,7 +563,7 @@ find tests/TDDraft -name "*.php" | wc -l
 
 # Show tests by status
 echo "📋 Tests by status:"
-php artisan tdd:list | grep -E "(Passed|Failed|Unknown)" | sort | uniq -c
+php artisan tdd:list --json | jq -r '.tests | group_by(.status)[] | "\(.[0].status): \(length)"'
 
 # Find old tests (>30 days)
 echo "⏰ Tests older than 30 days:"
@@ -608,13 +609,12 @@ Before promoting any test, ensure:
 #### Batch Promotion Workflow
 ```bash
 # 1. Review promotion candidates
-php artisan tdd:list | grep "Passed" > promotion-candidates.txt
+php artisan tdd:list --status=passed --json | jq -r '.tests[].reference' > promotion-candidates.txt
 
 # 2. Test each candidate individually
-while read -r line; do
-    ref=$(echo $line | awk '{print $1}')
+while read -r ref; do
     echo "Testing $ref..."
-    php artisan tdd:test --group="$ref"
+    php artisan tdd:test --filter="$ref"
 done < promotion-candidates.txt
 
 # 3. Promote in logical groups
@@ -698,8 +698,8 @@ git log --oneline | grep "tdd-"
 
 #### Team Status Reviews
 ```bash
-# Daily standup TDD status
-php artisan tdd:list --details | grep "$(date +%Y-%m-%d)"
+# Daily standup TDD status: drafts created today
+php artisan tdd:list --reference="tdd-$(date +%Y%m%d)" --details
 
 # Sprint retrospective TDD metrics
 echo "TDD Metrics for Sprint:"

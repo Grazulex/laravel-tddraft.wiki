@@ -207,6 +207,13 @@ php artisan tdd:list --details
 # Filter by type or path
 php artisan tdd:list --type=feature
 php artisan tdd:list --path=Auth
+
+# Filter by status (comma separated) or by reference (partial match)
+php artisan tdd:list --status=failed,error
+php artisan tdd:list --reference=tdd-20250718
+
+# Machine-readable output for scripts
+php artisan tdd:list --status=passed --json
 ```
 
 ### Example Output
@@ -357,7 +364,7 @@ php artisan tdd:list --details
 #### 5. Promote Completed Tests
 ```bash
 # Find tests ready for promotion
-php artisan tdd:list | grep "Passed"
+php artisan tdd:list --status=passed
 
 # Promote stable tests
 php artisan tdd:promote tdd-20250718142530-Abc123 --target=Feature
@@ -412,7 +419,7 @@ done
 php artisan tdd:test --path=Ecommerce
 
 # 4. Graduate stable features
-php artisan tdd:list --path=Ecommerce | grep "Passed"
+php artisan tdd:list --path=Ecommerce --status=passed
 ```
 
 ---
@@ -463,13 +470,13 @@ php artisan tdd:test --filter="feature"  # BLUE: Still passes
 
 ```bash
 # Track test evolution
-php artisan tdd:list --details | grep "history"
+php artisan tdd:history tdd-20250718142530-Abc123
 
-# Find stable tests for promotion
-php artisan tdd:list | grep "Passed" | grep "0 changes"
+# Find tests ready for promotion
+php artisan tdd:list --status=passed
 
 # Identify problematic tests
-php artisan tdd:list | grep "Failed" | head -5
+php artisan tdd:list --status=failed,error
 ```
 
 ---

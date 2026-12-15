@@ -341,7 +341,7 @@ php artisan tdd:list --details
 
 ```bash
 # Find tests ready for promotion
-php artisan tdd:list | grep "Passed"
+php artisan tdd:list --status=passed
 
 # Promote specific passing tests
 php artisan tdd:promote tdd-20250718142530-Abc123

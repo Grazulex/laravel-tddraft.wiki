@@ -430,7 +430,10 @@ Could not find test with reference: tdd-20250718142530-Abc123
 grep -r "tdd-20250718142530-Abc123" tests/TDDraft/
 
 # List all available references
-php artisan tdd:list | grep "tdd-"
+php artisan tdd:list --json | jq -r '.tests[].reference'
+
+# Look up a reference (case-insensitive partial match)
+php artisan tdd:list --reference=Abc123
 
 # Check if already promoted
 grep -r "tdd-20250718142530-Abc123" tests/Feature tests/Unit

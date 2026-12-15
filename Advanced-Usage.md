@@ -231,9 +231,13 @@ it('payment service handles multiple providers with fallback', function (): void
 php artisan tdd:list --type=feature --path=E2E
 php artisan tdd:list --type=unit --path=Services
 
-# Status-based analysis
-php artisan tdd:list --details | grep "Failed" | head -10
-php artisan tdd:list --details | grep "Passed" | grep "0 changes"
+# Status-based analysis (comma separated, case-insensitive)
+php artisan tdd:list --status=failed,error --details
+php artisan tdd:list --type=feature --status=passed
+php artisan tdd:list --status=unknown   # drafts never run
+
+# Reference-based lookup (partial match)
+php artisan tdd:list --reference=tdd-20250727 --details   # drafts created on 2025-07-27
 
 # Domain-specific reviews
 php artisan tdd:list --path=Core/Order --details
@@ -250,24 +254,26 @@ echo "📊 TDD Portfolio Analytics"
 echo "=========================="
 
 echo "📈 Test Distribution:"
-echo "Feature tests: $(php artisan tdd:list --type=feature | wc -l)"
-echo "Unit tests: $(php artisan tdd:list --type=unit | wc -l)"
+echo "Feature tests: $(php artisan tdd:list --type=feature --json | jq '.total')"
+echo "Unit tests: $(php artisan tdd:list --type=unit --json | jq '.total')"
 
 echo "📍 Domain Coverage:"
 for domain in Core Integration Performance Security E2E; do
-    count=$(php artisan tdd:list --path=$domain 2>/dev/null | wc -l)
+    count=$(php artisan tdd:list --path=$domain --json | jq '.total')
     echo "$domain: $count tests"
 done
 
 echo "🎯 Status Summary:"
-php artisan tdd:list | grep -E "(Passed|Failed|Unknown)" | sort | uniq -c
+php artisan tdd:list --json | jq -r '.tests | group_by(.status)[] | "\(.[0].status): \(length)"'
 
 echo "🔄 Promotion Candidates:"
-php artisan tdd:list | grep "Passed" | grep "0 changes" | wc -l
+php artisan tdd:list --status=passed --json | jq '.total'
 
 echo "⚠️  Tests Needing Attention:"
-php artisan tdd:list | grep "Failed" | wc -l
+php artisan tdd:list --status=failed,error --json | jq '.total'
 ```
+
+> `--json` prints a single JSON document with stable keys (`total`, `filters`, `tests`), so scripts no longer depend on the table layout. See [Commands › JSON Output](Commands#-json-output).
 
 ---
 
@@ -281,25 +287,24 @@ php artisan tdd:list | grep "Failed" | wc -l
 
 echo "🚀 Starting batch promotion process..."
 
-# Find stable tests (passed with no recent changes)
-STABLE_TESTS=$(php artisan tdd:list --details | 
-    awk '/Passed.*0 changes/ {print $2}' | 
-    head -10)  # Limit to 10 per batch
+# Find passing tests (reference and type), limited to 10 per batch
+STABLE_TESTS=$(php artisan tdd:list --status=passed --json | 
+    jq -r '.tests[:10][] | "\(.reference) \(.type)"')
 
-for ref in $STABLE_TESTS; do
-    echo "📋 Reviewing test: $ref"
+echo "$STABLE_TESTS" | while read -r ref type; do
+    [[ -z "$ref" ]] && continue
+    echo "📋 Reviewing test: $ref ($type)"
     
-    # Get test metadata
-    TEST_INFO=$(php artisan tdd:list --details | grep -A 5 "$ref")
-    echo "$TEST_INFO"
+    # Show test metadata
+    php artisan tdd:list --reference="$ref" --details
     
     # Promote with organized structure
-    if [[ $TEST_INFO == *"feature"* ]]; then
+    if [[ $type == "feature" ]]; then
         echo "🎯 Promoting feature test: $ref"
-        php artisan tdd:promote "$ref" --target=Feature --force
-    elif [[ $TEST_INFO == *"unit"* ]]; then
+        php artisan tdd:promote "$ref" --target=Feature
+    elif [[ $type == "unit" ]]; then
         echo "🔧 Promoting unit test: $ref"
-        php artisan tdd:promote "$ref" --target=Unit --force
+        php artisan tdd:promote "$ref" --target=Unit
     fi
     
     echo "✅ Promoted: $ref"
@@ -313,14 +318,12 @@ echo "🎉 Batch promotion complete!"
 
 ```bash
 # Promote by business domain
-php artisan tdd:list --path=Core/User | grep "Passed" | while read line; do
-    ref=$(echo $line | awk '{print $1}')
+php artisan tdd:list --path=Core/User --status=passed --json | jq -r '.tests[].reference' | while read -r ref; do
     php artisan tdd:promote "$ref" --target=Feature --new-file=User/$(date +%Y%m%d)UserFeatures
 done
 
 # Promote service layer tests
-php artisan tdd:list --path=Services --type=unit | grep "Passed" | while read line; do
-    ref=$(echo $line | awk '{print $1}')
+php artisan tdd:list --path=Services --type=unit --status=passed --json | jq -r '.tests[].reference' | while read -r ref; do
     php artisan tdd:promote "$ref" --target=Unit --keep-draft  # Keep for audit
 done
 ```
@@ -504,11 +507,11 @@ jobs:
         
       - name: Promote stable tests
         run: |
-          # Find tests stable for >7 days
-          php artisan tdd:list --details | 
-            awk '/Passed.*0 changes/ {print $2}' | 
+          # Find tests passing for >7 days
+          php artisan tdd:list --status=passed --json | 
+            jq -r '.tests[] | select(.status_updated_at != null) | select((now - (.status_updated_at[0:19] + "Z" | fromdateiso8601)) > 7 * 86400) | .reference' | 
             head -5 |
-            xargs -I {} php artisan tdd:promote {} --force
+            xargs -I {} php artisan tdd:promote {}
             
       - name: Create PR with promoted tests
         uses: peter-evans/create-pull-request@v5
@@ -527,7 +530,7 @@ jobs:
 echo "🧠 Smart TDD Promotion Analysis"
 
 # Analyze test patterns for promotion readiness
-for ref in $(php artisan tdd:list | grep "Passed" | awk '{print $1}'); do
+for ref in $(php artisan tdd:list --status=passed --json | jq -r '.tests[].reference'); do
     # Get test history
     history=$(jq -r ".\"$ref\".history | length" tests/TDDraft/.status.json)
     age_days=$(jq -r "

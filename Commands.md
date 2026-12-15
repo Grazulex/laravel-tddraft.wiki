@@ -155,7 +155,18 @@ php artisan tdd:test --parallel
 
 # Stop on first failure
 php artisan tdd:test --stop-on-failure
+
+# Print only a JSON summary of the run (for CI and dashboards)
+php artisan tdd:test --json
 ```
+
+### Options
+
+- `--filter=`: Filter tests by name or reference
+- `--coverage`: Generate coverage report
+- `--parallel`: Run tests in parallel
+- `--stop-on-failure`: Stop on first failure
+- `--json`: Print only a JSON summary of the run instead of the Pest output (see [JSON Output](#-json-output))
 
 ### Features
 
@@ -218,13 +229,39 @@ php artisan tdd:list --type=unit
 
 # Filter by path
 php artisan tdd:list --path=Auth
+
+# Filter by status (comma separated, case-insensitive)
+php artisan tdd:list --status=passed
+php artisan tdd:list --status=failed,error
+php artisan tdd:list --status=unknown   # tests without recorded status
+
+# Filter by reference (case-insensitive partial match)
+php artisan tdd:list --reference=tdd-20250718142530-Abc123
+php artisan tdd:list --reference=tdd-20250718   # every draft created on 2025-07-18
+
+# Combine filters (all of them must match)
+php artisan tdd:list --type=feature --path=Auth --status=failed --details
+
+# Print only the (filtered) list as JSON
+php artisan tdd:list --status=failed,error --json
 ```
 
 ### Options
 
 - `--type=feature|unit`: Filter by test type
 - `--path=`: Filter by directory path
+- `--status=`: Filter by status, one or several values separated by commas, case-insensitive (`red`, `passed`, `failed`, `error`, `skipped`, `incomplete`, `promoted`, `unknown`). `unknown` matches the tests without recorded status
+- `--reference=`: Filter by reference (case-insensitive partial match)
 - `--details`: Show detailed view
+- `--json`: Print only the (filtered) list as JSON (see [JSON Output](#-json-output))
+
+`--type`, `--path`, `--status` and `--reference` can be combined with each other and with `--details` or `--json`: a test is listed only when it matches every filter.
+
+An unknown `--status` value is refused with exit code 1 and the list of valid values:
+
+```
+❌ Invalid --status value "green". Valid values: red, passed, failed, error, skipped, incomplete, promoted, unknown (comma separated).
+```
 
 ### Status Values
 
@@ -256,6 +293,103 @@ php artisan tdd:list --path=Auth
 💡 Tips:
   • Run specific: php artisan tdd:test --filter="<reference>"
   • Promote: php artisan tdd:promote <reference>
+```
+
+---
+
+## 📤 JSON Output
+
+`tdd:list --json` and `tdd:test --json` print a single JSON document on stdout and nothing else, for dashboards and CI. The keys are always present, in this order.
+
+### `tdd:list --json`
+
+```bash
+php artisan tdd:list --status=failed,error --json
+```
+
+```json
+{
+    "total": 1,
+    "filters": {
+        "type": null,
+        "path": null,
+        "status": ["failed", "error"],
+        "reference": null
+    },
+    "tests": [
+        {
+            "reference": "tdd-20250718142530-Abc123",
+            "name": "user can login",
+            "type": "feature",
+            "status": "failed",
+            "status_updated_at": "2025-07-18T14:30:00+00:00",
+            "file": "UserCanLoginTest.php",
+            "path": "Auth/UserCanLoginTest.php",
+            "created": "2025-07-18 14:25:30"
+        }
+    ]
+}
+```
+
+- `total` is the number of tests after filtering.
+- `filters` echoes the filters in use (`null` when not given); `status` is the normalized list of statuses (lowercase, without duplicates).
+- `status` is `unknown` and `status_updated_at` is `null` for a test without recorded status.
+- All filters work with `--json`; `--details` has no effect.
+
+### `tdd:test --json`
+
+```bash
+php artisan tdd:test --json
+```
+
+```json
+{
+    "success": false,
+    "exit_code": 1,
+    "filter": null,
+    "summary": {
+        "total": 2,
+        "passed": 1,
+        "failed": 1,
+        "error": 0,
+        "skipped": 0
+    },
+    "tests": [
+        {
+            "reference": "tdd-20250718142530-Abc123",
+            "name": "it user can login",
+            "file": "tests/TDDraft/Auth/UserCanLoginTest.php",
+            "status": "failed",
+            "time": 0.021
+        }
+    ]
+}
+```
+
+- One entry per Pest test case, read from Pest's JUnit report.
+- `status` is `passed`, `failed`, `error` or `skipped`; `time` is in seconds.
+- `reference` is `null` when the test case cannot be linked to a draft.
+- The exit code is the one of Pest, as without `--json`. Status tracking still happens.
+
+### Errors
+
+On error (invalid `--status`, no `tests/TDDraft` directory, Pest not installed), the output is a JSON object with an `error` key on stdout, and the exit code is 1:
+
+```json
+{"error": "No TDDraft directory found. Run `php artisan tdd:init` first."}
+```
+
+### Examples with `jq`
+
+```bash
+# References of the draft tests that are not green
+php artisan tdd:test --json | jq -r '.tests[] | select(.status != "passed") | .reference'
+
+# Number of failed drafts, for a dashboard
+php artisan tdd:list --status=failed --json | jq '.total'
+
+# References of the feature drafts ready for promotion
+php artisan tdd:list --type=feature --status=passed --json | jq -r '.tests[].reference'
 ```
 
 ---
@@ -455,6 +589,9 @@ php artisan tdd:list
 # Check detailed status
 php artisan tdd:list --details
 
+# Focus on the drafts that need attention
+php artisan tdd:list --status=failed,error
+
 # Review how a test evolved
 php artisan tdd:history tdd-20250718142530-Abc123
 
@@ -481,7 +618,10 @@ This enables flexible filtering:
 
 ```bash
 # Find feature tests to promote
-php artisan tdd:list --type=feature
+php artisan tdd:list --type=feature --status=passed
+
+# Find a test from (part of) its reference
+php artisan tdd:list --reference=Abc123
 
 # Run specific test
 php artisan tdd:test --filter="tdd-20250718142530-Abc123"
