@@ -71,8 +71,9 @@ php artisan tdd:test --coverage --parallel
 php artisan tdd:test --stop-on-failure --filter="failing test"
 
 # Type-specific testing
-php artisan tdd:test --filter="unit"    # Run all unit drafts
-php artisan tdd:test --filter="feature" # Run all feature drafts
+# (tdd:test --filter matches test names, not types: use the Pest groups)
+./vendor/bin/pest --testsuite=tddraft --group=unit     # Run all unit drafts
+./vendor/bin/pest --testsuite=tddraft --group=feature  # Run all feature drafts
 ```
 
 #### Test Iteration Patterns

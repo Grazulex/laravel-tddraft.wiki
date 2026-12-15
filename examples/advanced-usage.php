@@ -505,7 +505,7 @@ $advancedListOutput = <<<'OUTPUT'
 
 💡 Tips:
   • Run specific test: php artisan tdd:test --filter="<reference>"
-  • Run by type: php artisan tdd:test --filter="feature"
+  • Run by type: ./vendor/bin/pest --testsuite=tddraft --group=feature
   • Promote draft: php artisan tdd:promote <reference>
 OUTPUT;
 

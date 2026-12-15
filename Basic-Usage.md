@@ -459,11 +459,11 @@ php artisan tdd:make "Order checkout workflow" --path=Features/Checkout
 ```bash
 # Red-Green-Refactor with status tracking
 php artisan tdd:make "Feature description"
-php artisan tdd:test --filter="feature"  # RED: Should fail
+php artisan tdd:test --filter="Feature description"  # RED: Should fail
 # Implement minimal code
-php artisan tdd:test --filter="feature"  # GREEN: Should pass  
+php artisan tdd:test --filter="Feature description"  # GREEN: Should pass  
 # Refactor and improve
-php artisan tdd:test --filter="feature"  # BLUE: Still passes
+php artisan tdd:test --filter="Feature description"  # BLUE: Still passes
 ```
 
 ### 📊 Status Monitoring
