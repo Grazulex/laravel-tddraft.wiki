@@ -196,7 +196,7 @@ echo "  pest tests/Feature/UserCanRegisterTest.php\n\n";
 echo "6. Advanced Filtering with References\n";
 echo "-------------------------------------\n";
 echo "Filter by test type:\n";
-echo "  php artisan tdd:test --group=feature\n";
+echo "  pest --testsuite=tddraft --group=feature\n";
 echo "  pest --testsuite=tddraft --group=unit\n\n";
 
 echo "Filter by specific reference:\n";

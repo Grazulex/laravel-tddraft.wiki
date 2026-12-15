@@ -117,16 +117,16 @@ echo "----------------------------------------------\n";
 echo "Run targeted test subsets using reference tracking:\n\n";
 
 echo "# Run all E2E tests\n";
-echo "php artisan tdd:test --group=e2e\n\n";
+echo "./vendor/bin/pest tests/TDDraft/E2E\n\n";
 
 echo "# Run specific feature by reference\n";
-echo "php artisan tdd:test --group=tdd-20250718151230-E2e987\n\n";
+echo "php artisan tdd:test --filter=tdd-20250718151230-E2e987\n\n";
 
 echo "# Run all payment-related tests\n";
 echo "php artisan tdd:test --filter=payment\n\n";
 
 echo "# Run performance tests only\n";
-echo "php artisan tdd:test --group=performance --parallel\n\n";
+echo "./vendor/bin/pest tests/TDDraft/Performance --parallel\n\n";
 
 // Example 3: Test Organization
 echo "3. Enterprise Test Organization\n";
@@ -578,7 +578,7 @@ echo "--------------------------------\n";
 echo "Systematic approach to promoting tests from TDDraft to CI:\n\n";
 
 echo "# Step 1: Review test readiness\n";
-echo "php artisan tdd:test --group=tdd-20250718151230-E2e987\n\n";
+echo "php artisan tdd:test --filter=tdd-20250718151230-E2e987\n\n";
 
 echo "# Step 2: Automated graduation script (create as: scripts/graduate-test.sh)\n";
 $graduationScript = <<<'BASH'

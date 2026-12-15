@@ -298,8 +298,9 @@ Command executes but shows no results
 # Check for syntax errors in test files
 php -l tests/TDDraft/*.php
 
-# Run with verbose output
-php artisan tdd:test --verbose
+# See Pest's full output: Artisan's --verbose does not change what tdd:test prints,
+# so run Pest directly on the TDDraft suite
+./vendor/bin/pest --testsuite=tddraft
 
 # Check Pest configuration
 pest --configuration=phpunit.xml --testsuite=tddraft

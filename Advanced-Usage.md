@@ -461,18 +461,31 @@ jq -r '
 
 ### 📈 Historical Trend Analysis
 
-```php
-// Custom command for trend analysis
-php artisan tdd:analyze-trends --days=30
+There is no built-in trend command: build the report from `tdd:list --json`, `tdd:stats` and `tdd:history`.
 
-// Example output:
-// 📈 TDD Trends (Last 30 days)
-// ============================
-// Tests created: 45
-// Tests promoted: 32
-// Success rate: 89%
-// Average time to promotion: 5.2 days
-// Most active domains: Core (15), Integration (12), E2E (8)
+```bash
+#!/bin/bash
+# scripts/tdd-trends.sh: drafts created in the last 30 days
+since=$(date -d '30 days ago' '+%Y-%m-%d %H:%M:%S')
+
+php artisan tdd:list --json | jq -r --arg since "$since" '
+    [.tests[] | select(.created >= $since)] as $recent
+    | ($recent | length) as $total
+    | ([$recent[] | select(.status == "passed")] | length) as $passed
+    | "📈 TDD Trends (drafts created since \($since))",
+      "Tests created: \($total)",
+      "Passing: \($passed)/\($total)",
+      "Most active domains: " + (
+          [$recent[] | .path | split("/") | if length > 1 then .[0] else "(root)" end]
+          | group_by(.) | map("\(.[0]) (\(length))") | join(", ")
+      )
+'
+
+# Red to green cycles and overall counts
+php artisan tdd:stats
+
+# Status timeline of a single draft
+php artisan tdd:history tdd-20250718142530-Abc123
 ```
 
 ---

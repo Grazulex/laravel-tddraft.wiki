@@ -4,7 +4,7 @@
 
 ## 🔗 Quick Links
 
-• [📚 Full Documentation](README)
+• [📚 Full Documentation](https://github.com/Grazulex/laravel-tddraft#readme)
 • [🎯 Examples Collection](Examples)
 • [📊 GitHub Repository](https://github.com/Grazulex/laravel-tddraft)
 

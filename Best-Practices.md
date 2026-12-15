@@ -168,8 +168,8 @@ Promote tests systematically and safely with full audit trail:
 # Always test before promoting
 php artisan tdd:test --filter="<reference>"
 
-# Verify test isolation
-php artisan tdd:test --group=tdd-20250718142530-Abc123
+# Verify test isolation (a reference filter runs only that draft's Pest group)
+php artisan tdd:test --filter=tdd-20250718142530-Abc123
 
 # Check for external dependencies
 grep -n "TODO\|FIXME\|HACK" tests/TDDraft/*Test.php
@@ -187,8 +187,8 @@ php artisan tdd:promote tdd-20250718142531-Def456 --file=UserManagementTest.php
 # Safe promotion with backup
 php artisan tdd:promote tdd-20250718142530-Abc123 --keep-draft
 
-# Target-specific promotion
-php artisan tdd:promote tdd-20250718142530-Abc123 --target=Unit --path=Services
+# Target-specific promotion (into a subfolder of tests/Unit)
+php artisan tdd:promote tdd-20250718142530-Abc123 --target=Unit --new-file=Services/PaymentServiceTest
 ```
 
 #### Post-Promotion Verification
