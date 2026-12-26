@@ -86,6 +86,90 @@ php artisan tdd:make "API authentication" --path=Auth/Api
 
 # Custom class name
 php artisan tdd:make "Complex scenario" --class=MyCustomTest
+
+# Generate the test from a spec file
+php artisan tdd:make --from-spec=specs/user-login.spec.yaml
+```
+
+### Generating a test from a spec file (`--from-spec`)
+
+A `.spec.yaml` file describes one scenario with Gherkin-like steps:
+
+```yaml
+feature: User authentication
+
+scenario: User can login
+given:
+  - a user exists:
+      email: john@example.com
+      password: secret
+when:
+  - I post to "/login" with:
+      email: john@example.com
+      password: secret
+then:
+  - I expect status: 200
+  - I expect to see: Dashboard
+```
+
+The generated draft contains:
+
+```php
+uses(\Tests\TestCase::class, \Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+it('User can login', function (): void {
+    $user = \App\Models\User::factory()->create([
+        'email' => 'john@example.com',
+        'password' => bcrypt('secret'),
+    ]);
+
+    $response = $this->post('/login', [
+        'email' => 'john@example.com',
+        'password' => 'secret',
+    ]);
+
+    $response->assertStatus(200);
+    $response->assertSee('Dashboard');
+})
+->group('tddraft', 'feature', 'tdd-...');
+```
+
+The path is relative to the application root (absolute paths work too). The `name` argument is optional: it defaults to the scenario and, when given, sets the file name. The `--type` and `--path` options work as usual.
+
+**Supported steps**
+
+| Section | Step | Generated code |
+|---------|------|----------------|
+| `given` | `a <model> exists` (optionally followed by attributes) | `\App\Models\<Model>::factory()->create(...)` (`password` is wrapped in `bcrypt()`) |
+| `given` | `I am logged in` / `I am authenticated` | `$this->actingAs(...)` |
+| `when` | `I get "<url>"` / `I visit "<url>"` | `$this->get(...)` |
+| `when` | `I post to "<url>"`, `I put to "<url>"`, `I patch "<url>"`, `I delete "<url>"` (add `with:` to send data) | `$this->post(...)`, ... |
+| `then` | `I expect status: <code>` | `assertStatus()` |
+| `then` | `I expect to see: <text>` | `assertSee()` |
+| `then` | `I expect not to see: <text>` | `assertDontSee()` |
+| `then` | `I expect redirect to: <url>` | `assertRedirect()` |
+
+`scenario` and at least one `then` step are required, `feature` is optional. Assertions apply to the latest request.
+
+**Supported YAML**: the keys above, lists of steps, one level of `field: value` lines under a step, plain, single-quoted and double-quoted values, and comments. Anchors, inline lists or maps, multi-line blocks and deeper nesting are refused. Quote values containing `: ` or ` #`.
+
+**Running and promoting**
+
+- The `uses()` line lets the draft run although `tests/TDDraft` is outside your Pest configuration. `\Tests\TestCase` is left out when `tests/Pest.php` already covers `TDDraft` or when `tests/TestCase.php` does not exist.
+- `RefreshDatabase` is added when a step needs the database. It resets the database your tests are configured to use, so make sure it is a testing database.
+- Promotion keeps the test only, not the `uses()` line: the target suite must be bound to your test case in `tests/Pest.php`, with `RefreshDatabase` enabled if the test needs it.
+
+Example spec files are available in the [`examples/`](https://github.com/Grazulex/laravel-tddraft/tree/main/examples) directory of the repository.
+
+**Custom steps**: implement `Grazulex\LaravelTddraft\Spec\SpecStepGenerator` and bind the converter in a service provider:
+
+```php
+use Grazulex\LaravelTddraft\Spec\SpecToPestConverter;
+
+$this->app->bind(SpecToPestConverter::class, fn () => new SpecToPestConverter([
+    ...SpecToPestConverter::defaultGenerators(),
+    new MyStep,
+]));
 ```
 
 ### Options
